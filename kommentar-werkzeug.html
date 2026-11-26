@@ -1,0 +1,93 @@
+<!-- ════════════════════════════════════════════
+     KOMMENTAR-WERKZEUG – nicht entfernen
+     Wird in jeden HTML-Entwurf am Ende des body-Bereichs eingefügt
+     ════════════════════════════════════════════ -->
+<style>
+  .ann-highlight { background: #fff3b0; cursor: pointer; border-bottom: 2px solid #f0c000; }
+  .ann-highlight:hover { background: #ffe066; }
+  #ann-bubble { position: fixed; z-index: 9999; background: #fff; border: 1px solid #ccc;
+    border-radius: 8px; padding: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.15);
+    width: 300px; font-family: sans-serif; font-size: 14px; display: none; }
+  #ann-bubble textarea { width: 100%; height: 80px; resize: vertical; border: 1px solid #ddd;
+    border-radius: 4px; padding: 6px; font-size: 13px; box-sizing: border-box; }
+  #ann-bubble .ann-row { display: flex; gap: 8px; margin-top: 8px; }
+  #ann-bubble button { flex: 1; padding: 6px; border: none; border-radius: 4px;
+    cursor: pointer; font-size: 13px; }
+  #ann-save  { background: #074771; color: #fff; }
+  #ann-cancel { background: #eee; color: #333; }
+  #ann-export-bar { position: fixed; bottom: 16px; right: 16px; z-index: 9998;
+    background: #BD185F; color: #fff; padding: 10px 20px; border: none; border-radius: 6px;
+    font-family: sans-serif; font-size: 14px; cursor: pointer; display: none;
+    box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+</style>
+
+<div id="ann-bubble">
+  <strong>Kommentar hinzufügen</strong>
+  <textarea id="ann-text" placeholder="Dein Feedback …"></textarea>
+  <div class="ann-row">
+    <button id="ann-save">Speichern</button>
+    <button id="ann-cancel">Abbrechen</button>
+  </div>
+</div>
+<button id="ann-export-bar">Exportieren mit Kommentaren</button>
+
+<script>
+(function () {
+  let pendingRange = null;
+  const annotations = [];
+  const bubble = document.getElementById('ann-bubble');
+  const exportBar = document.getElementById('ann-export-bar');
+
+  document.addEventListener('mouseup', function (e) {
+    if (bubble.contains(e.target) || exportBar.contains(e.target)) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) return;
+    const text = sel.toString().trim();
+    if (!text) return;
+    pendingRange = { range: sel.getRangeAt(0).cloneRange(), text };
+    bubble.style.display = 'block';
+    bubble.style.left = Math.min(e.clientX, window.innerWidth - 320) + 'px';
+    bubble.style.top = Math.min(e.clientY + 10, window.innerHeight - 180) + 'px';
+    document.getElementById('ann-text').value = '';
+    document.getElementById('ann-text').focus();
+  });
+
+  document.getElementById('ann-save').addEventListener('click', function () {
+    const comment = document.getElementById('ann-text').value.trim();
+    if (!comment || !pendingRange) return;
+    const span = document.createElement('span');
+    span.className = 'ann-highlight';
+    span.title = comment;
+    // Funktioniert auch, wenn die Markierung über mehrere Absätze/Elemente geht
+    span.appendChild(pendingRange.range.extractContents());
+    pendingRange.range.insertNode(span);
+    annotations.push({ text: pendingRange.text, comment });
+    pendingRange = null;
+    bubble.style.display = 'none';
+    exportBar.style.display = 'block';
+    window.getSelection().removeAllRanges();
+  });
+
+  document.getElementById('ann-cancel').addEventListener('click', function () {
+    bubble.style.display = 'none';
+    pendingRange = null;
+    window.getSelection().removeAllRanges();
+  });
+
+  exportBar.addEventListener('click', function () {
+    const clean = s => s.replace(/--/g, '- -').replace(/\s+/g, ' ');
+    const comments = annotations.map(a =>
+      `<!-- FEEDBACK: ${clean(a.comment)} | Stelle: "${clean(a.text)}" -->`
+    ).join('\n');
+    let html = document.documentElement.outerHTML;
+    const end = html.lastIndexOf('</body>');
+    html = '<!DOCTYPE html>\n' + html.slice(0, end) + comments + '\n' + html.slice(end);
+    const blob = new Blob([html], { type: 'text/html' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'feedback_' + (document.title || 'entwurf').replace(/\s+/g, '-') + '.html';
+    link.click();
+  });
+})();
+</script>
+<!-- ════ Ende Kommentar-Werkzeug ════ -->
