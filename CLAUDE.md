@@ -43,3 +43,8 @@
   - Dateien oder Daten löschen
   - `main` überschreiben (force push) oder Verlauf umschreiben
   - etwas live stellen
+
+## 6. Sicherheit
+- Bei jeder Spezifikation, Umsetzung und jedem Pull Request: Skill „Prüfpunkte“ laden und den Prüfpunkt **Sicherheit** anwenden – auch wenn die Projekt-CLAUDE.md keine Prüfpunkte nennt.
+- Vor jedem Pull Request `/security-review` ausführen und das Ergebnis kurz melden.
+- Ausnahme: reine Text- oder Stiländerungen (dann nur „Sicherheit: nicht betroffen“).
